@@ -1,6 +1,6 @@
 {
   "name": "yet-another-speed-reader",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Yet another Firefox extension for speed reading",
   "type": "module",
   "repository": {
@@ -18,18 +18,18 @@
   "license": "ISC",
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@eslint/json": "1.2.0",
+    "@eslint/json": "2.1.1",
     "@ianvs/prettier-plugin-sort-imports": "4.7.1",
-    "@types/webextension-polyfill": "0.12.5",
-    "esbuild": "0.28.0",
-    "eslint": "10.3.0",
-    "eslint-config-prettier": "10.1.8",
-    "eslint-plugin-prettier": "5.5.5",
-    "globals": "17.6.0",
+    "@types/webextension-polyfill": "0.12.6",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-prettier": "5.5.7",
+    "globals": "17.15.0",
     "jsx-dom": "8.1.6",
-    "prettier": "3.8.3",
-    "tsx": "4.21.0",
+    "prettier": "3.10.1",
+    "tsx": "4.23.15",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.59.2"
+    "typescript-eslint": "8.74.0"
   }
 }

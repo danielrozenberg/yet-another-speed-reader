@@ -1,9 +1,5 @@
 export type TouchGestureEvent =
-  | 'long-press'
-  | 'release'
-  | 'double-tap'
-  | 'swipe-left'
-  | 'swipe-right';
+  'long-press' | 'release' | 'double-tap' | 'swipe-left' | 'swipe-right';
 
 const SWIPE_THRESHOLD = 60;
 const DOUBLE_TAP_THRESHOLD_MS = 350;
