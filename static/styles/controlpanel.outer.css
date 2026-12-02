@@ -2,6 +2,7 @@
   --range-top: 0px;
   --range-bottom: 0px;
 
+  all: unset;
   background: none;
   border: 0;
   outline: 0;
