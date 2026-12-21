@@ -411,6 +411,7 @@ class SpeedReader {
     this.state.currentWordIndex = Math.max(0, this.state.currentWordIndex);
     if (this.state.currentWordIndex >= this.words.length) {
       this.logger('Speed reading completed');
+      this.state.currentWordIndex = this.words.length - 1;
       this.pause();
       return;
     }
