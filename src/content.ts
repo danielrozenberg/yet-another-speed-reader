@@ -1,6 +1,5 @@
 import { voidifyAsync } from './common/async';
 import { SettingsController } from './common/settings';
-import { AsyncAbortController } from './content/asyncabortcontroller';
 import { ControlPanel, createOrGetControlPanel } from './content/controlpanel';
 import { createOrGetHighlight } from './content/highlight';
 import { isTextNodeVisible } from './content/visibility';
@@ -44,7 +43,7 @@ function noOpLogger() {
 class SpeedReader {
   logger: typeof console.log = console.log;
 
-  abortController: AsyncAbortController | null = null;
+  abortController: AbortController | null = null;
   words: Word[] = [];
   highlight: Highlight = createOrGetHighlight();
   range: Range = new Range();
@@ -67,7 +66,7 @@ class SpeedReader {
     );
   }
 
-  async startSpeedReading(settings: Settings) {
+  startSpeedReading(settings: Settings) {
     const selection = window.getSelection();
     // Use the range start, not the anchor, which is the end of a backwards selection.
     const selectionRange = selection?.rangeCount
@@ -78,8 +77,8 @@ class SpeedReader {
       return;
     }
 
-    this.abortController = new AsyncAbortController();
-    const { promise: abortedPromise, signal } = this.abortController;
+    this.abortController = new AbortController();
+    const { signal } = this.abortController;
 
     const currentWordIndex = this.prepareWordsList(selectionRange);
     this.highlight.add(this.range);
@@ -97,7 +96,6 @@ class SpeedReader {
 
     this.controlPanel.showActionBar();
     this.tick();
-    await abortedPromise;
   }
 
   close() {
@@ -428,5 +426,5 @@ void (async () => {
   const settings = await SettingsController.get();
 
   window.speedReaderInstance ??= new SpeedReader();
-  await window.speedReaderInstance.startSpeedReading(settings);
+  window.speedReaderInstance.startSpeedReading(settings);
 })();
