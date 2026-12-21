@@ -12,7 +12,8 @@
     "build:static": "cp -r static/* dist/",
     "build:esbuild": "tsx build.ts",
     "clean": "rm -rf dist/ && mkdir dist/",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "tsx --test 'src/**/*.test.ts'"
   },
   "author": "Daniel Rozenberg",
   "license": "ISC",
@@ -20,6 +21,7 @@
     "@eslint/js": "10.0.1",
     "@eslint/json": "2.1.1",
     "@ianvs/prettier-plugin-sort-imports": "4.7.1",
+    "@types/node": "24.19.5",
     "@types/webextension-polyfill": "0.12.6",
     "esbuild": "0.28.2",
     "eslint": "10.16.0",

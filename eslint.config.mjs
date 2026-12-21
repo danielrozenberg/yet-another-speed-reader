@@ -27,6 +27,11 @@ export default defineConfig(
     },
   },
   {
+    // node:test's test() returns a promise that the runner awaits itself.
+    files: ['**/*.test.ts'],
+    rules: { '@typescript-eslint/no-floating-promises': 'off' },
+  },
+  {
     files: ['**/*.json'],
     ignores: ['package-lock.json'],
     language: 'json/json',

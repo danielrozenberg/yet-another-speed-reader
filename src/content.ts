@@ -4,10 +4,12 @@ import { AsyncAbortController } from './content/asyncabortcontroller';
 import { ControlPanel, createOrGetControlPanel } from './content/controlpanel';
 import { createOrGetHighlight } from './content/highlight';
 import { isTextNodeVisible } from './content/visibility';
+import { splitWords } from './content/words';
 
 import type { Browser } from 'webextension-polyfill';
 import type { Settings } from './common/settings';
 import type { PlaybackState } from './content/playbackstate';
+import type { Delay } from './content/words';
 
 declare const browser: Browser;
 declare const window: Window & {
@@ -25,14 +27,9 @@ interface Word {
   rangeStartOffset: number;
   endTextNode: Node;
   rangeEndOffset: number;
-  delay: 'regular' | 'short' | 'long';
+  delay: Delay;
 }
 
-const WORD_CHUNK_MATCHER = /((?:\S\.\s?)+|[^\s\\/\u2014]+)([\s\\/\u2014]|$)/dgu;
-const LONG_DELAY_MATCHER = /[.:!?]\W*$/;
-const SHORT_DELAY_MATCHER = /[,;\u2014\\/]\W*$/;
-const NON_WHITESPACE_CHARACTER_MATCHER = /^\S$/;
-const NON_WORD_MATCHER = /^\W+$/;
 const WPM_DELTA = 10;
 
 const DEFAULT_STATE: State = {
@@ -159,57 +156,17 @@ class SpeedReader {
         continue;
       }
 
-      for (const match of textContent.matchAll(WORD_CHUNK_MATCHER)) {
-        let [rangeStartOffset, rangeEndOffset] = match.indices?.[1] ?? [];
-        let wordText = match[1] || '';
-        const wordSeparatorCharacter = match[2] || '';
-        if (
-          rangeStartOffset === undefined ||
-          rangeEndOffset === undefined ||
-          !wordText.trim()
-        ) {
-          continue;
-        }
-
-        // For long words with hyphens, split them into smaller chunks at the hyphens.
-        if (wordText.length > this.settings.hyphenatedWordLengthThreshold) {
-          while (wordText.includes('-')) {
-            const [wordTextStart, ...wordTextRest] = wordText.split('-');
-
-            this.words.push({
-              startTextNode: walker.currentNode,
-              rangeStartOffset,
-              endTextNode: walker.currentNode,
-              rangeEndOffset: rangeStartOffset + wordTextStart.length + 1,
-              delay: 'regular',
-            });
-
-            wordText = wordTextRest.join('-');
-            rangeStartOffset += wordTextStart.length + 1;
-          }
-        }
-
-        // If the separator is not a whitespace character, include it as part of the current word.
-        if (NON_WHITESPACE_CHARACTER_MATCHER.test(wordSeparatorCharacter)) {
-          wordText += wordSeparatorCharacter;
-          rangeEndOffset += wordSeparatorCharacter.length;
-        }
-
-        // Determine the delay type based on punctuation.
-        let delay: Word['delay'] = 'regular';
-        if (LONG_DELAY_MATCHER.test(wordText)) {
-          delay = 'long';
-        } else if (SHORT_DELAY_MATCHER.test(wordText)) {
-          delay = 'short';
-        }
-
-        // If the word consists solely of non-word characters (e.g., punctuation), merge it with the previous word and
-        // assign it the same delay type, since such characters are typically read together with the preceding word.
-        if (NON_WORD_MATCHER.test(wordText) && this.words.length > 0) {
+      for (const { start, end, delay, punctuationOnly } of splitWords(
+        textContent,
+        this.settings.hyphenatedWordLengthThreshold,
+      )) {
+        // Merge punctuation with the previous word and assign it the same delay type, since such characters are
+        // typically read together with the preceding word.
+        if (punctuationOnly && this.words.length > 0) {
           const previousWord = {
             ...this.words[this.words.length - 1],
             endTextNode: walker.currentNode,
-            rangeEndOffset,
+            rangeEndOffset: end,
             delay,
           };
           this.words[this.words.length - 1] = previousWord;
@@ -218,9 +175,9 @@ class SpeedReader {
 
         this.words.push({
           startTextNode: walker.currentNode,
-          rangeStartOffset,
+          rangeStartOffset: start,
           endTextNode: walker.currentNode,
-          rangeEndOffset,
+          rangeEndOffset: end,
           delay,
         });
       }
@@ -431,7 +388,7 @@ class SpeedReader {
       return;
     }
 
-    this.state.tickTimeoutId = setTimeout(
+    this.state.tickTimeoutId = window.setTimeout(
       () => {
         this.state.currentWordIndex++;
         this.tick();

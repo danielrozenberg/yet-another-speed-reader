@@ -5,6 +5,7 @@
     "jsxFragmentFactory": "Fragment",
     "module": "Preserve",
     "target": "ESNext",
-    "strict": true
+    "strict": true,
+    "types": []
   }
 }
