@@ -170,7 +170,7 @@ class SpeedReader {
         // For long words with hyphens, split them into smaller chunks at the hyphens.
         if (wordText.length > this.settings.hyphenatedWordLengthThreshold) {
           while (wordText.includes('-')) {
-            const [wordTextStart, , ...wordTextRest] = wordText.split('-');
+            const [wordTextStart, ...wordTextRest] = wordText.split('-');
 
             this.words.push({
               startTextNode: walker.currentNode,
@@ -180,7 +180,7 @@ class SpeedReader {
               delay: 'regular',
             });
 
-            wordText = wordTextRest.join('');
+            wordText = wordTextRest.join('-');
             rangeStartOffset += wordTextStart.length + 1;
           }
         }
