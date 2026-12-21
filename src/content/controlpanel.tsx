@@ -168,19 +168,6 @@ export class ControlPanel extends EventTarget {
     super.addEventListener(type, listener, options);
   }
 
-  override removeEventListener(
-    type: ControlPanelEvents,
-    listener: (this: ControlPanel, ev: Event) => unknown,
-    options?: boolean | EventListenerOptions,
-  ): void;
-  override removeEventListener(
-    type: string,
-    listener: EventListenerOrEventListenerObject,
-    options?: boolean | EventListenerOptions,
-  ): void {
-    super.removeEventListener(type, listener, options);
-  }
-
   dispatchTypedEvent(type: ControlPanelEvents): boolean {
     return super.dispatchEvent(new Event(type));
   }
