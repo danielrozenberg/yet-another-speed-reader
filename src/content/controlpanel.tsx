@@ -106,7 +106,9 @@ export class ControlPanel extends EventTarget {
                   <button
                     title={_('controlPanelButtonClose')}
                     type="button"
-                    onClick={() => this.#hostElement.close()}
+                    onClick={() => {
+                      this.#hostElement.close();
+                    }}
                   >
                     <span class="button-background">
                       <img src={closeSvg} />
@@ -155,7 +157,7 @@ export class ControlPanel extends EventTarget {
 
   override addEventListener(
     type: ControlPanelEvents,
-    listener: (this: ControlPanel, ev: Event) => any,
+    listener: (this: ControlPanel, ev: Event) => unknown,
     options?: boolean | AddEventListenerOptions,
   ): void;
   override addEventListener(
@@ -163,16 +165,12 @@ export class ControlPanel extends EventTarget {
     listener: EventListenerOrEventListenerObject,
     options?: boolean | AddEventListenerOptions,
   ): void {
-    super.addEventListener(
-      type,
-      listener as EventListenerOrEventListenerObject,
-      options,
-    );
+    super.addEventListener(type, listener, options);
   }
 
   override removeEventListener(
     type: ControlPanelEvents,
-    listener: (this: ControlPanel, ev: Event) => any,
+    listener: (this: ControlPanel, ev: Event) => unknown,
     options?: boolean | EventListenerOptions,
   ): void;
   override removeEventListener(
@@ -180,11 +178,7 @@ export class ControlPanel extends EventTarget {
     listener: EventListenerOrEventListenerObject,
     options?: boolean | EventListenerOptions,
   ): void {
-    super.removeEventListener(
-      type,
-      listener as EventListenerOrEventListenerObject,
-      options,
-    );
+    super.removeEventListener(type, listener, options);
   }
 
   dispatchTypedEvent(type: ControlPanelEvents): boolean {
@@ -203,8 +197,11 @@ export class ControlPanel extends EventTarget {
   }
 
   setTopAndBottom(top: number, bottom: number) {
-    this.#hostElement.style.setProperty('--range-top', `${top}px`);
-    this.#hostElement.style.setProperty('--range-bottom', `${bottom}px`);
+    this.#hostElement.style.setProperty('--range-top', `${top.toString()}px`);
+    this.#hostElement.style.setProperty(
+      '--range-bottom',
+      `${bottom.toString()}px`,
+    );
   }
 
   setPlaybackState(state: PlaybackState) {
@@ -217,7 +214,7 @@ export class ControlPanel extends EventTarget {
 
   setWordsPerMinute(wpm: number) {
     if (this.#wordsPerMinuteRef.current) {
-      this.#wordsPerMinuteRef.current.textContent = `${wpm.toFixed(0)}`;
+      this.#wordsPerMinuteRef.current.textContent = wpm.toFixed(0);
     }
   }
 

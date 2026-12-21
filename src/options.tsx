@@ -1,5 +1,6 @@
 import { h } from 'jsx-dom/min';
 
+import { voidifyAsync } from './common/async';
 import { _ } from './common/browser';
 import { SettingsController } from './common/settings';
 
@@ -33,12 +34,12 @@ async function init() {
             id="highlight-background-color"
             type="color"
             value={settings.highlightBackgroundColor}
-            onChange={async (event) => {
+            onChange={voidifyAsync(async (event) => {
               const target = event.target as HTMLInputElement;
               await SettingsController.update({
                 highlightBackgroundColor: target.value,
               });
-            }}
+            })}
           />
         </div>
 
@@ -50,12 +51,12 @@ async function init() {
             id="highlight-text-color"
             type="color"
             value={settings.highlightTextColor}
-            onChange={async (event) => {
+            onChange={voidifyAsync(async (event) => {
               const target = event.target as HTMLInputElement;
               await SettingsController.update({
                 highlightTextColor: target.value,
               });
-            }}
+            })}
           />
         </div>
 
@@ -66,14 +67,14 @@ async function init() {
           <button
             id="highlight-color-reset"
             type="button"
-            onClick={async () => {
+            onClick={voidifyAsync(async () => {
               await SettingsController.update({
                 highlightBackgroundColor:
                   SettingsController.DEFAULT_SETTINGS.highlightBackgroundColor,
                 highlightTextColor:
                   SettingsController.DEFAULT_SETTINGS.highlightTextColor,
               });
-            }}
+            })}
           >
             {_('optionsPageResetButton')}
           </button>
@@ -100,12 +101,12 @@ async function init() {
                 target.value,
               ).toFixed(1)}×`;
             }}
-            onChange={async (event) => {
+            onChange={voidifyAsync(async (event) => {
               const target = event.target as HTMLInputElement;
               await SettingsController.update({
                 shortDelayMultiplier: parseFloat(target.value),
               });
-            }}
+            })}
           />
           {shortMultiplierSpanElement}
         </div>
@@ -127,12 +128,12 @@ async function init() {
                 target.value,
               ).toFixed(1)}×`;
             }}
-            onChange={async (event) => {
+            onChange={voidifyAsync(async (event) => {
               const target = event.target as HTMLInputElement;
               await SettingsController.update({
                 longDelayMultiplier: parseFloat(target.value),
               });
-            }}
+            })}
           />
           {longMultiplierSpanElement}
         </div>
@@ -153,12 +154,12 @@ async function init() {
               hyphenatedWordLengthThresholdSpanElement.textContent =
                 target.value;
             }}
-            onChange={async (event) => {
+            onChange={voidifyAsync(async (event) => {
               const target = event.target as HTMLInputElement;
               await SettingsController.update({
                 hyphenatedWordLengthThreshold: parseInt(target.value),
               });
-            }}
+            })}
           />
           <span>
             {hyphenatedWordLengthThresholdSpanElement}{' '}
@@ -171,7 +172,7 @@ async function init() {
           <button
             id="delay-reset"
             type="button"
-            onClick={async () => {
+            onClick={voidifyAsync(async () => {
               await SettingsController.update({
                 shortDelayMultiplier:
                   SettingsController.DEFAULT_SETTINGS.shortDelayMultiplier,
@@ -181,7 +182,7 @@ async function init() {
                   SettingsController.DEFAULT_SETTINGS
                     .hyphenatedWordLengthThreshold,
               });
-            }}
+            })}
           >
             {_('optionsPageResetButton')}
           </button>
@@ -191,6 +192,6 @@ async function init() {
   );
 }
 
-browser.storage.sync.onChanged.addListener(init);
+browser.storage.sync.onChanged.addListener(voidifyAsync(init));
 
 void init();
