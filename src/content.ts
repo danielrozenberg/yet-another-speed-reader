@@ -72,7 +72,11 @@ class SpeedReader {
 
   async startSpeedReading(settings: Settings) {
     const selection = window.getSelection();
-    if (selection?.anchorNode?.nodeType !== Node.TEXT_NODE) {
+    // Use the range start, not the anchor, which is the end of a backwards selection.
+    const selectionRange = selection?.rangeCount
+      ? selection.getRangeAt(0)
+      : undefined;
+    if (selectionRange?.startContainer.nodeType !== Node.TEXT_NODE) {
       this.controlPanel.showErrorMessage();
       return;
     }
@@ -80,7 +84,7 @@ class SpeedReader {
     this.abortController = new AsyncAbortController();
     const { promise: abortedPromise, signal } = this.abortController;
 
-    const currentWordIndex = this.prepareWordsList(selection);
+    const currentWordIndex = this.prepareWordsList(selectionRange);
     this.highlight.add(this.range);
 
     this.updateSettings(settings);
@@ -132,7 +136,7 @@ class SpeedReader {
    * Each word in the returned list is represented by its containing text node and the start and end offsets within that
    * node.
    */
-  private prepareWordsList(selection: Selection) {
+  private prepareWordsList({ startContainer, startOffset }: Range) {
     this.words.length = 0;
 
     const walker = document.createTreeWalker(
@@ -142,7 +146,7 @@ class SpeedReader {
 
     let currentWordIndex = 0;
     while (walker.nextNode()) {
-      if (walker.currentNode === selection.anchorNode) {
+      if (walker.currentNode === startContainer) {
         currentWordIndex = this.words.length;
       }
 
@@ -220,9 +224,20 @@ class SpeedReader {
           delay,
         });
       }
+
+      // Skip the words of the selected node that end before the selection starts.
+      if (walker.currentNode === startContainer) {
+        while (
+          this.words[currentWordIndex]?.endTextNode === startContainer &&
+          this.words[currentWordIndex].rangeEndOffset <= startOffset
+        ) {
+          currentWordIndex++;
+        }
+      }
     }
 
-    return currentWordIndex;
+    // Every word is skipped when the selection starts after the last one.
+    return Math.min(currentWordIndex, this.words.length - 1);
   }
 
   private addControlPanelEventListeners(signal: AbortSignal) {
