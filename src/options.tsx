@@ -21,6 +21,8 @@ async function init() {
     <span>{settings.hyphenatedWordLengthThreshold}</span>
   ) as HTMLSpanElement;
 
+  // Re-rendering replaces every element, so restore focus for keyboard users.
+  const focusedElementId = document.activeElement?.id;
   document.body.replaceWith(
     <body>
       <div class="panel-section panel-section-formElements">
@@ -190,6 +192,9 @@ async function init() {
       </div>
     </body>,
   );
+  if (focusedElementId) {
+    document.getElementById(focusedElementId)?.focus();
+  }
 }
 
 browser.storage.sync.onChanged.addListener(voidifyAsync(init));
