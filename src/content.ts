@@ -50,6 +50,7 @@ class SpeedReader {
 
   settings: Settings = SettingsController.DEFAULT_SETTINGS;
   state: State = DEFAULT_STATE;
+  wordsPerMinuteUpdate: Promise<void> = Promise.resolve();
 
   controlPanel: ControlPanel = createOrGetControlPanel();
 
@@ -221,18 +222,14 @@ class SpeedReader {
     this.controlPanel.addEventListener(
       'increase-wpm',
       async () => {
-        await SettingsController.update({
-          wordsPerMinute: this.settings.wordsPerMinute + WPM_DELTA,
-        });
+        await this.changeWordsPerMinute(WPM_DELTA);
       },
       { signal },
     );
     this.controlPanel.addEventListener(
       'decrease-wpm',
       async () => {
-        await SettingsController.update({
-          wordsPerMinute: this.settings.wordsPerMinute - WPM_DELTA,
-        });
+        await this.changeWordsPerMinute(-WPM_DELTA);
       },
       { signal },
     );
@@ -316,17 +313,39 @@ class SpeedReader {
 
       case 'ArrowUp':
         event.preventDefault();
-        await SettingsController.update({
-          wordsPerMinute: this.settings.wordsPerMinute + WPM_DELTA,
-        });
+        await this.changeWordsPerMinute(WPM_DELTA);
         break;
 
       case 'ArrowDown':
         event.preventDefault();
-        await SettingsController.update({
-          wordsPerMinute: this.settings.wordsPerMinute - WPM_DELTA,
-        });
+        await this.changeWordsPerMinute(-WPM_DELTA);
         break;
+    }
+  }
+
+  // Save one change at a time and apply it right away, so quick repeated changes build on each other instead of on a
+  // stale value.
+  private async changeWordsPerMinute(delta: number) {
+    this.wordsPerMinuteUpdate = this.saveWordsPerMinute(
+      delta,
+      this.wordsPerMinuteUpdate,
+    );
+    await this.wordsPerMinuteUpdate;
+  }
+
+  private async saveWordsPerMinute(
+    delta: number,
+    previousUpdate: Promise<void>,
+  ) {
+    await previousUpdate;
+    try {
+      this.updateSettings(
+        await SettingsController.update({
+          wordsPerMinute: this.settings.wordsPerMinute + delta,
+        }),
+      );
+    } catch (error) {
+      console.error('Failed to save words per minute:', error);
     }
   }
 

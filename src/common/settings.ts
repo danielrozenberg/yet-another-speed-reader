@@ -32,7 +32,7 @@ async function get(): Promise<Settings> {
   return { ...DEFAULT_SETTINGS, ...(settings as Settings) };
 }
 
-async function update(partialSettings: Partial<Settings>): Promise<void> {
+async function update(partialSettings: Partial<Settings>): Promise<Settings> {
   const fullSettings: Settings = { ...(await get()), ...partialSettings };
 
   // Ensure settings are within valid bounds.
@@ -54,6 +54,7 @@ async function update(partialSettings: Partial<Settings>): Promise<void> {
   );
 
   await browser.storage.sync.set({ settings });
+  return fullSettings;
 }
 
 export const SettingsController = Object.freeze({
