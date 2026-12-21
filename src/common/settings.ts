@@ -44,10 +44,6 @@ async function update(partialSettings: Partial<Settings>): Promise<void> {
     fullSettings.shortDelayMultiplier,
     fullSettings.longDelayMultiplier,
   );
-  fullSettings.longDelayMultiplier = Math.max(
-    fullSettings.shortDelayMultiplier,
-    fullSettings.longDelayMultiplier,
-  );
 
   // Only store settings that differ from the defaults, so that updates to the extension will override changes to the
   // defaults but not settings changed by the user.
