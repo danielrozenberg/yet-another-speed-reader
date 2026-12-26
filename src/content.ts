@@ -81,10 +81,12 @@ class SpeedReader {
     this.abortController = new AbortController();
     const { signal } = this.abortController;
 
+    // Must come first, since splitting the words depends on the settings.
+    this.updateSettings(settings);
+
     const currentWordIndex = this.prepareWordsList(selectionRange);
     this.highlight.add(this.range);
 
-    this.updateSettings(settings);
     this.state = { playbackState: 'running', currentWordIndex };
 
     window.addEventListener(
