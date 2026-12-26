@@ -158,6 +158,15 @@ export class ControlPanel extends EventTarget {
       this.dispatchTypedEvent('close');
       this.#hostElement.remove();
     });
+
+    // Close when the page that is being read goes away: popstate is for sites that change pages without reloading, and
+    // pagehide is for pages that Firefox keeps in memory and shows again when navigating back or forward to them.
+    window.addEventListener('popstate', () => {
+      this.close();
+    });
+    window.addEventListener('pagehide', () => {
+      this.close();
+    });
   }
 
   override addEventListener(

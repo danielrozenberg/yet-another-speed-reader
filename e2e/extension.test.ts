@@ -154,6 +154,31 @@ for (const version of FIREFOX_VERSIONS) {
       assert.ok(await closeButton.isDisplayed());
     });
 
+    test('closes when navigating back within a page', async () => {
+      await openArticle();
+      await runInPage(driver, () => {
+        history.pushState(null, '', '#next');
+      });
+      await select('#first', 0);
+      await startReader();
+
+      await driver.navigate().back();
+      await waitForPanelToBeRemoved();
+    });
+
+    test('is closed when returning to a page that was left while reading', async () => {
+      await openArticle();
+      await driver.get(new URL('article.html?2', import.meta.url).href);
+      await select('#first', 0);
+      await startReader();
+
+      await driver.navigate().back();
+      await driver.navigate().forward();
+      // Only set if Firefox kept the page in memory, which is what this test is about.
+      assert.ok(await runInPage(driver, () => window.firstWord));
+      await waitForPanelToBeRemoved();
+    });
+
     test('adds up quick changes of the reading pace', async () => {
       await openArticle();
       await select('#first', 0);
