@@ -12,7 +12,7 @@ const WORD_CHUNK_MATCHER = /((?:\S\.\s?)+|[^\s\\/—]+)([\s\\/—]|$)/dgu;
 const LONG_DELAY_MATCHER = /[.:!?]\W*$/;
 const SHORT_DELAY_MATCHER = /[,;—\\/]\W*$/;
 const NON_WHITESPACE_CHARACTER_MATCHER = /^\S$/;
-const NON_WORD_MATCHER = /^\W+$/;
+const NON_WORD_MATCHER = /^[^\p{L}\p{N}]+$/u;
 
 /**
  * Splits the text of a single text node into the chunks that are highlighted one at a time, as offsets into the text.

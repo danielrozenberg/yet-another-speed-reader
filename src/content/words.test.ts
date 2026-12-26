@@ -44,6 +44,14 @@ test('marks punctuation-only chunks', () => {
   ]);
 });
 
+test('does not mark words in non-English letters as punctuation', () => {
+  assert.deepEqual(split('Привет à 你好'), [
+    ['Привет', 'regular', false],
+    ['à', 'regular', false],
+    ['你好', 'regular', false],
+  ]);
+});
+
 test('splits long hyphenated words at every hyphen', () => {
   assert.deepEqual(split('state-of-the-art-machine-learning.'), [
     ['state-', 'regular', false],
