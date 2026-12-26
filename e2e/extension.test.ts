@@ -3,9 +3,14 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
-import { By, until } from 'selenium-webdriver';
+import { By, Key, until } from 'selenium-webdriver';
 
-import { clickToolbarButton, runInPage, startFirefox } from './firefox';
+import {
+  clickToolbarButton,
+  openOptionsPage,
+  runInPage,
+  startFirefox,
+} from './firefox';
 
 import type { Driver } from 'selenium-webdriver/firefox';
 
@@ -125,6 +130,35 @@ for (const version of FIREFOX_VERSIONS) {
         ),
         TIMEOUT_MS,
       );
+    });
+
+    test('keeps focus on a slider and applies its value to the next page', async () => {
+      const sliderId = 'hyphenated-word-length-threshold';
+      const waitForThreshold = (value: string) =>
+        driver.wait(async () => {
+          // The page replaces the slider after it saves the value.
+          const [saved, focusedId] = await runInPage(
+            driver,
+            (id) => [
+              document.getElementById(id)?.getAttribute('value'),
+              document.activeElement?.id,
+            ],
+            sliderId,
+          );
+          return saved === value && focusedId === sliderId;
+        }, TIMEOUT_MS);
+
+      await openOptionsPage(driver);
+      await driver.wait(until.elementLocated(By.id(sliderId)), TIMEOUT_MS);
+      await driver.findElement(By.id(sliderId)).sendKeys(Key.HOME);
+      await waitForThreshold('3');
+      // Goes to whichever element has focus, unlike WebElement.sendKeys().
+      await driver.actions().sendKeys(Key.ARROW_RIGHT).perform();
+      await waitForThreshold('4');
+
+      await openArticle();
+      await select('#hyphenated', 0);
+      assert.equal(await startReader(), 'well-');
     });
   });
 }

@@ -24,6 +24,9 @@ declare const ChromeUtils: {
 declare const Services: {
   wm: { getMostRecentWindow(type: string): object };
 };
+declare const WebExtensionPolicy: {
+  getByID(id: string): { getURL(path: string): string };
+};
 
 // @types/selenium-webdriver does not have this method yet. Firefox 140 cannot load the scripts of an extension that is
 // installed with the older installAddon().
@@ -102,4 +105,14 @@ export async function clickToolbarButton(driver: firefox.Driver) {
     },
     EXTENSION_ID,
   );
+}
+
+export async function openOptionsPage(driver: firefox.Driver) {
+  const url = await runInFirefox(
+    driver,
+    (extensionId) =>
+      WebExtensionPolicy.getByID(extensionId).getURL('options.html'),
+    EXTENSION_ID,
+  );
+  await driver.get(url);
 }
