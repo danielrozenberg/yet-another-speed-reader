@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
+import { By, until } from 'selenium-webdriver';
+
 import { clickToolbarButton, runInPage, startFirefox } from './firefox';
 
 import type { Driver } from 'selenium-webdriver/firefox';
@@ -77,6 +79,12 @@ for (const version of FIREFOX_VERSIONS) {
       );
     }
 
+    function getPanel() {
+      return driver
+        .findElement(By.css('#__speed-reader-control-panel > div'))
+        .getShadowRoot();
+    }
+
     test('starts at the selected word', async () => {
       await openArticle();
       await select('#first', 'One two th'.length);
@@ -93,6 +101,30 @@ for (const version of FIREFOX_VERSIONS) {
       await openArticle();
       await select('#last', 'This is the end.'.length);
       assert.equal(await startReader(), 'end.');
+    });
+
+    test('adds up quick changes of the reading pace', async () => {
+      await openArticle();
+      await select('#first', 0);
+      await startReader();
+
+      // Dispatch all events at once, so that they arrive before the first change is saved.
+      await runInPage(driver, () => {
+        for (let i = 0; i < 5; i++) {
+          window.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'ArrowUp' }),
+          );
+        }
+      });
+
+      const panel = await getPanel();
+      await driver.wait(
+        until.elementTextIs(
+          await panel.findElement(By.css('.wordsPerMinute')),
+          '350',
+        ),
+        TIMEOUT_MS,
+      );
     });
   });
 }
