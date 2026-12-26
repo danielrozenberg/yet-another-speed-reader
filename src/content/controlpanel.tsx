@@ -38,7 +38,7 @@ export class ControlPanel extends EventTarget {
     super();
     Object.setPrototypeOf(this, ControlPanel.prototype);
 
-    this.#hostElement = document.body.appendChild(
+    this.#hostElement = (
       <dialog id="__speed-reader-control-panel">
         <div>
           <ShadowRoot mode="open">
@@ -119,7 +119,7 @@ export class ControlPanel extends EventTarget {
             </div>
           </ShadowRoot>
         </div>
-      </dialog>,
+      </dialog>
     ) as HTMLDialogElement;
 
     this.#hostElement.addEventListener('contextmenu', (event) => {
@@ -151,7 +151,12 @@ export class ControlPanel extends EventTarget {
     );
 
     this.#hostElement.addEventListener('close', () => {
+      // This event fires late, so the dialog can already be open again when the reader restarts.
+      if (this.#hostElement.open) {
+        return;
+      }
       this.dispatchTypedEvent('close');
+      this.#hostElement.remove();
     });
   }
 
@@ -173,13 +178,18 @@ export class ControlPanel extends EventTarget {
   }
 
   showActionBar() {
-    this.#containerRef.current?.setAttribute('data-state', 'action-bar');
-    this.#hostElement.showModal();
+    this.#show('action-bar');
     this.setPlaybackState('running');
   }
 
   showErrorMessage() {
-    this.#containerRef.current?.setAttribute('data-state', 'error');
+    this.#show('error');
+  }
+
+  #show(state: 'action-bar' | 'error') {
+    this.#containerRef.current?.setAttribute('data-state', state);
+    // Add it every time, since it is removed on close and some sites replace the whole body when navigating.
+    document.body.append(this.#hostElement);
     this.#hostElement.showModal();
   }
 

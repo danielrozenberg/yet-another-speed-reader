@@ -111,6 +111,49 @@ for (const version of FIREFOX_VERSIONS) {
       assert.equal(await startReader(), 'end.');
     });
 
+    async function waitForPanelToBeRemoved() {
+      await driver.wait(async () => {
+        const panels = await driver.findElements(
+          By.css('#__speed-reader-control-panel'),
+        );
+        return panels.length === 0;
+      }, TIMEOUT_MS);
+    }
+
+    test('removes the control panel when closing with its button', async () => {
+      await openArticle();
+      await select('#first', 0);
+      await startReader();
+
+      const panel = await getPanel();
+      const closeButton = await panel.findElement(
+        By.css('.always-show button'),
+      );
+      await closeButton.click();
+      await waitForPanelToBeRemoved();
+    });
+
+    test('starts again after closing and replacing the body', async () => {
+      await openArticle();
+      await select('#first', 0);
+      await startReader();
+      await driver.actions().sendKeys(Key.ESCAPE).perform();
+      await waitForPanelToBeRemoved();
+
+      // Some sites do this instead of loading a new page.
+      await runInPage(driver, () => {
+        window.firstWord = undefined;
+        document.body.replaceWith(document.body.cloneNode(true));
+      });
+      await select('#last', 0);
+      assert.equal(await startReader(), 'This');
+      const panel = await getPanel();
+      const closeButton = await panel.findElement(
+        By.css('.always-show button'),
+      );
+      assert.ok(await closeButton.isDisplayed());
+    });
+
     test('adds up quick changes of the reading pace', async () => {
       await openArticle();
       await select('#first', 0);
