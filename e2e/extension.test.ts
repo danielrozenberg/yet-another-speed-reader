@@ -9,10 +9,13 @@ import {
   clickToolbarButton,
   openOptionsPage,
   runInPage,
+  setViewport,
   startFirefox,
+  touch,
 } from './firefox';
 
 import type { Driver } from 'selenium-webdriver/firefox';
+import type { TouchAction } from './firefox';
 
 declare global {
   interface Window {
@@ -160,5 +163,87 @@ for (const version of FIREFOX_VERSIONS) {
       await select('#hyphenated', 0);
       assert.equal(await startReader(), 'well-');
     });
+
+    // This is desktop Firefox with touch input and a small screen, not Firefox for Android.
+    describe(
+      'on a phone-sized touch screen',
+      { skip: version !== 'stable' },
+      () => {
+        const DOWN: TouchAction = { type: 'pointerDown', button: 0 };
+        const UP: TouchAction = { type: 'pointerUp', button: 0 };
+        const moveTo = (x: number, y = 500): TouchAction => ({
+          type: 'pointerMove',
+          x,
+          y,
+        });
+
+        beforeEach(async () => {
+          await setViewport(driver, 360, 640);
+          await openArticle();
+          await select('#numbers', 0);
+          await startReader();
+        });
+
+        function getWord() {
+          return runInPage(driver, () => {
+            const [range] = CSS.highlights.get('speed-reader-highlight') ?? [];
+            return (range as Range).toString();
+          });
+        }
+
+        async function getStatusImage() {
+          const panel = await getPanel();
+          return panel.findElement(By.css('button[title*="ause"] img'));
+        }
+
+        test('holds while touching and resumes on release', async () => {
+          const status = await getStatusImage();
+          await touch(driver, [moveTo(100), DOWN]);
+          assert.equal(await status.getAttribute('class'), 'held');
+          const heldWord = await getWord();
+
+          await touch(driver, [UP]);
+          assert.equal(await status.getAttribute('class'), '');
+          await driver.wait(
+            async () => (await getWord()) !== heldWord,
+            TIMEOUT_MS,
+          );
+        });
+
+        test('moves one word per swipe', async () => {
+          await touch(driver, [moveTo(100), DOWN]);
+          const heldWord = Number(await getWord());
+
+          await touch(driver, [moveTo(170)]);
+          assert.equal(Number(await getWord()), heldWord + 1);
+          await touch(driver, [moveTo(100)]);
+          assert.equal(Number(await getWord()), heldWord);
+        });
+
+        test('pauses and resumes on double tap', async () => {
+          const status = await getStatusImage();
+          const runningIcon = await status.getAttribute('src');
+
+          await touch(driver, [moveTo(100), DOWN, UP, DOWN, UP]);
+          assert.notEqual(await status.getAttribute('src'), runningIcon);
+          await touch(driver, [DOWN, UP, DOWN, UP]);
+          assert.equal(await status.getAttribute('src'), runningIcon);
+        });
+
+        test('taps a button without also starting a gesture', async () => {
+          const status = await getStatusImage();
+          const runningIcon = await status.getAttribute('src');
+          const { x, y } = await status.getRect();
+
+          await touch(driver, [moveTo(Math.ceil(x), Math.ceil(y)), DOWN]);
+          assert.equal(await status.getAttribute('class'), '');
+          await touch(driver, [UP]);
+          await driver.wait(
+            async () => (await status.getAttribute('src')) !== runningIcon,
+            TIMEOUT_MS,
+          );
+        });
+      },
+    );
   });
 }

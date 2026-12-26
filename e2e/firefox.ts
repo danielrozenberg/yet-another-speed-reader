@@ -116,3 +116,48 @@ export async function openOptionsPage(driver: firefox.Driver) {
   );
   await driver.get(url);
 }
+
+async function sendBidiCommand(
+  driver: firefox.Driver,
+  method: string,
+  params: object,
+) {
+  const bidi = await driver.getBidi();
+  const response = (await bidi.send({ method, params })) as {
+    type: string;
+    message?: string;
+  };
+  if (response.type === 'error') {
+    throw new Error(`${method} failed: ${response.message ?? ''}`);
+  }
+}
+
+export async function setViewport(
+  driver: firefox.Driver,
+  width: number,
+  height: number,
+) {
+  await sendBidiCommand(driver, 'browsingContext.setViewport', {
+    context: await driver.getWindowHandle(),
+    viewport: { width, height },
+  });
+}
+
+export type TouchAction =
+  | { type: 'pointerMove'; x: number; y: number }
+  | { type: 'pointerDown' | 'pointerUp'; button: 0 };
+
+/** Performs actions with one finger, which stays down between calls until it is lifted with "pointerUp". */
+export async function touch(driver: firefox.Driver, actions: TouchAction[]) {
+  await sendBidiCommand(driver, 'input.performActions', {
+    context: await driver.getWindowHandle(),
+    actions: [
+      {
+        type: 'pointer',
+        id: 'finger',
+        parameters: { pointerType: 'touch' },
+        actions,
+      },
+    ],
+  });
+}
